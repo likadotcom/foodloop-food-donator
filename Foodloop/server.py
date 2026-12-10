@@ -1,72 +1,171 @@
 
-from http.server import HTTPServer, SimpleHTTPRequestHandler
 from pathlib import Path
-import json
+import os
 import sqlite3
+from flask import Flask, jsonify, redirect, render_template, request, session, url_for
 
 BASE_DIR = Path(__file__).resolve().parent
+DATABASE = BASE_DIR / "foodloop.db"
 
-class FoodLoopServer(SimpleHTTPRequestHandler):
+app = Flask(
+    __name__,
+    template_folder=str(BASE_DIR / "pages"),
+    static_folder=str(BASE_DIR),
+)
+app.secret_key = os.environ.get("FLASK_SECRET_KEY", "change-this-secret-key")
 
-    def __init__(self, *args, **kwargs):
-        super().__init__(*args, directory=str(BASE_DIR), **kwargs)
 
-    def do_GET(self):
+def connect_database():
+    db = sqlite3.connect(DATABASE)
+    db.row_factory = sqlite3.Row
+    return db
 
-        if self.path == "/api/reports":
-            db = sqlite3.connect(BASE_DIR / "foodloop.db")
-            db.row_factory = sqlite3.Row
 
-            food = db.execute("""
-                SELECT COALESCE(SUM(quantity_delivered), 0)
-                FROM collections
-                WHERE status = 'Completed'
-            """).fetchone()[0]
+@app.route("/")
+def login():
+    if session.get("user_id"):
+        return redirect(url_for("dashboard"))
+    return render_template("login.html")
 
-            completed = db.execute("""
-                SELECT COUNT(*) FROM collections
-                WHERE status = 'Completed'
-            """).fetchone()[0]
 
-            pending = db.execute("""
-                SELECT COUNT(*) FROM collections
-                WHERE status IN ('Requested', 'Approved', 'Assigned')
-            """).fetchone()[0]
+@app.route("/login", methods=["POST"])
+def login_submit():
+    email = request.form.get("email", "").strip().lower()
+    password = request.form.get("password", "")
 
-            users = db.execute("""
-                SELECT COUNT(*) FROM users
-                WHERE active = 1
-            """).fetchone()[0]
+    db = connect_database()
+    user = db.execute(
+        """
+        SELECT id, name, email, role, active
+        FROM users
+        WHERE LOWER(email) = ? AND password = ? 
+        """,
+        (email, password),
+    ).fetchone()
+    db.close()
 
-            db.close()
+    if not user or not user["active"]:
+        return render_template(
+            "login.html",
+            error="Invalid email or password.",
+        )
 
-            data = {
-                "foodSaved": food,
-                "completed": completed,
-                "pending": pending,
-                "users": users
-            }
+    session["user_id"] = user["id"]
+    session["user_name"] = user["name"]
+    session["user_role"] = user["role"]
 
-            self.send_response(200)
-            self.send_header("Content-Type", "application/json")
-            self.end_headers()
-            self.wfile.write(json.dumps(data).encode())
-            return
+    if user["role"].lower() == "admin":
+        return redirect(url_for("admin_dashboard"))
+    return redirect(url_for("customer_dashboard"))
 
-        if self.path == "/":
-            self.path = "/pages/login.html"
 
-        return super().do_GET()
+@app.route("/dashboard")
+def dashboard():
+    if not session.get("user_id"):
+        return redirect(url_for("login"))
+    if session["user_role"].lower() == "admin":
+        return redirect(url_for("admin_dashboard"))
+    return redirect(url_for("customer_dashboard"))
+
+
+@app.route("/logout")
+def logout():
+    session.clear()
+    return redirect(url_for("login"))
+
+
+@app.route("/admin/dashboard")
+def admin_dashboard():
+    if not session.get("user_id"):
+        return redirect(url_for("login"))
+    if session["user_role"].lower() != "admin":
+        return redirect(url_for("customer_dashboard"))
+
+    return render_template("admin/dashboard.html")
+
+
+@app.route("/admin/users")
+def admin_users():
+    if not session.get("user_id"):
+        return redirect(url_for("login"))
+    if session["user_role"].lower() != "admin":
+        return redirect(url_for("customer_dashboard"))
+    return render_template("admin/users.html")
+
+
+@app.route("/admin/collections")
+def admin_collections():
+    if not session.get("user_id"):
+        return redirect(url_for("login"))
+    if session["user_role"].lower() != "admin":
+        return redirect(url_for("customer_dashboard"))
+    return render_template("admin/collections.html")
+
+
+@app.route("/admin/reports")
+def admin_reports():
+    if not session.get("user_id"):
+        return redirect(url_for("login"))
+    if session["user_role"].lower() != "admin":
+        return redirect(url_for("customer_dashboard"))
+    return render_template("admin/reports.html")
+
+
+@app.route("/customer")
+def customer_dashboard():
+    if not session.get("user_id"):
+        return redirect(url_for("login"))
+    if session["user_role"].lower() == "admin":
+        return redirect(url_for("admin_dashboard"))
+    return render_template("customers/index.html")
+
+
+@app.route("/api/reports")
+def reports():
+    if not session.get("user_id"):
+        return jsonify({"error": "Not authorised"}), 401
+
+    db = connect_database()
+
+    food = db.execute(
+        """
+        SELECT COALESCE(SUM(quantity_delivered), 0)
+        FROM collections
+        WHERE status = 'Completed'
+        """
+    ).fetchone()[0]
+
+    completed = db.execute(
+        """
+        SELECT COUNT(*)
+        FROM collections
+        WHERE status = 'Completed'
+        """
+    ).fetchone()[0]
+
+    pending = db.execute(
+        """
+        SELECT COUNT(*)
+        FROM collections
+        WHERE status IN ('Requested', 'Approved', 'Assigned')
+        """
+    ).fetchone()[0]
+
+    users = db.execute(
+        "SELECT COUNT(*) FROM users WHERE active = 1"
+    ).fetchone()[0]
+
+    db.close()
+
+    return jsonify({
+        "foodSaved": food,
+        "completed": completed,
+        "pending": pending,
+        "users": users,
+    })
 
 
 if __name__ == "__main__":
     from database import create_database
-
     create_database()
-
-    server = HTTPServer(("localhost", 8000), FoodLoopServer)
-
-    print("FoodLoop is running!")
-    print("Open http://localhost:8000")
-
-    server.serve_forever()
+    app.run(debug=True, host="localhost", port=8000)
