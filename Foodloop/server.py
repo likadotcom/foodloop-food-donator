@@ -1,24 +1,64 @@
-
 from pathlib import Path
 import os
-import sqlite3
+
 from flask import Flask, jsonify, redirect, render_template, request, session, url_for
 
+
 BASE_DIR = Path(__file__).resolve().parent
-DATABASE = BASE_DIR / "foodloop.db"
 
 app = Flask(
     __name__,
     template_folder=str(BASE_DIR / "pages"),
     static_folder=str(BASE_DIR),
+    static_url_path="",
 )
-app.secret_key = os.environ.get("FLASK_SECRET_KEY", "change-this-secret-key")
+app.secret_key = os.environ.get("FLASK_SECRET_KEY", "assignment-demo-only")
 
 
-def connect_database():
-    db = sqlite3.connect(DATABASE)
-    db.row_factory = sqlite3.Row
-    return db
+DEMO_USERS = [
+    {
+        "name": "John Smith",
+        "email": "john@example.com",
+        "password": "johnpassword",
+        "role": "Donor",
+        "active": True,
+    },
+    {
+        "name": "Sarah Jones",
+        "email": "sarah@example.com",
+        "password": "sarahpassword",
+        "role": "Recipient",
+        "active": True,
+    },
+    {
+        "name": "David Brown",
+        "email": "david@example.com",
+        "password": "davidpassword",
+        "role": "Volunteer",
+        "active": False,
+    },
+    {
+        "name": "Emily Wilson",
+        "email": "emily@example.com",
+        "password": "emilypassword",
+        "role": "Donor",
+        "active": True,
+    },
+    {
+        "name": "Lika Malova",
+        "email": "lika@example.com",
+        "password": "likapassword",
+        "role": "Admin",
+        "active": True,
+    },
+    {
+        "name": "Susmita Roy",
+        "email": "susmita@example.com",
+        "password": "susmitapassword",
+        "role": "Admin",
+        "active": True,
+    },
+]
 
 
 @app.route("/")
@@ -33,29 +73,30 @@ def login_submit():
     email = request.form.get("email", "").strip().lower()
     password = request.form.get("password", "")
 
-    db = connect_database()
-    user = db.execute(
-        """
-        SELECT id, name, email, role, active
-        FROM users
-        WHERE LOWER(email) = ? AND password = ? 
-        """,
-        (email, password),
-    ).fetchone()
-    db.close()
+    user = next(
+        (
+            item
+            for item in DEMO_USERS
+            if item["email"].lower() == email
+            and item["password"] == password
+            and item["active"]
+        ),
+        None,
+    )
 
-    if not user or not user["active"]:
+    if not user:
         return render_template(
             "login.html",
             error="Invalid email or password.",
         )
 
-    session["user_id"] = user["id"]
+    session["user_id"] = user["email"]
     session["user_name"] = user["name"]
     session["user_role"] = user["role"]
 
     if user["role"].lower() == "admin":
         return redirect(url_for("admin_dashboard"))
+
     return redirect(url_for("customer_dashboard"))
 
 
@@ -63,8 +104,10 @@ def login_submit():
 def dashboard():
     if not session.get("user_id"):
         return redirect(url_for("login"))
+
     if session["user_role"].lower() == "admin":
         return redirect(url_for("admin_dashboard"))
+
     return redirect(url_for("customer_dashboard"))
 
 
@@ -78,6 +121,7 @@ def logout():
 def admin_dashboard():
     if not session.get("user_id"):
         return redirect(url_for("login"))
+
     if session["user_role"].lower() != "admin":
         return redirect(url_for("customer_dashboard"))
 
@@ -88,8 +132,10 @@ def admin_dashboard():
 def admin_users():
     if not session.get("user_id"):
         return redirect(url_for("login"))
+
     if session["user_role"].lower() != "admin":
         return redirect(url_for("customer_dashboard"))
+
     return render_template("admin/users.html")
 
 
@@ -97,8 +143,10 @@ def admin_users():
 def admin_collections():
     if not session.get("user_id"):
         return redirect(url_for("login"))
+
     if session["user_role"].lower() != "admin":
         return redirect(url_for("customer_dashboard"))
+
     return render_template("admin/collections.html")
 
 
@@ -106,8 +154,10 @@ def admin_collections():
 def admin_reports():
     if not session.get("user_id"):
         return redirect(url_for("login"))
+
     if session["user_role"].lower() != "admin":
         return redirect(url_for("customer_dashboard"))
+
     return render_template("admin/reports.html")
 
 
@@ -115,8 +165,10 @@ def admin_reports():
 def customer_dashboard():
     if not session.get("user_id"):
         return redirect(url_for("login"))
+
     if session["user_role"].lower() == "admin":
         return redirect(url_for("admin_dashboard"))
+
     return render_template("customers/index.html")
 
 
@@ -125,47 +177,13 @@ def reports():
     if not session.get("user_id"):
         return jsonify({"error": "Not authorised"}), 401
 
-    db = connect_database()
-
-    food = db.execute(
-        """
-        SELECT COALESCE(SUM(quantity_delivered), 0)
-        FROM collections
-        WHERE status = 'Completed'
-        """
-    ).fetchone()[0]
-
-    completed = db.execute(
-        """
-        SELECT COUNT(*)
-        FROM collections
-        WHERE status = 'Completed'
-        """
-    ).fetchone()[0]
-
-    pending = db.execute(
-        """
-        SELECT COUNT(*)
-        FROM collections
-        WHERE status IN ('Requested', 'Approved', 'Assigned')
-        """
-    ).fetchone()[0]
-
-    users = db.execute(
-        "SELECT COUNT(*) FROM users WHERE active = 1"
-    ).fetchone()[0]
-
-    db.close()
-
     return jsonify({
-        "foodSaved": food,
-        "completed": completed,
-        "pending": pending,
-        "users": users,
+        "foodSaved": 1250,
+        "completed": 48,
+        "pending": 12,
+        "users": len(DEMO_USERS),
     })
 
 
 if __name__ == "__main__":
-    from database import create_database
-    create_database()
     app.run(debug=True, host="localhost", port=8000)
