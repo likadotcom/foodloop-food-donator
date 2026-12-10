@@ -1,6 +1,7 @@
 
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -20,8 +21,7 @@
                 <p class="text-sm">Connecting Food, Saving Lives</p>
             </div>
 
-            <a href="../index.html"
-                class="bg-green-600 px-4 py-2 rounded-lg">
+            <a href="/dashboard" class="bg-green-600 px-4 py-2 rounded-lg">
                 Home
             </a>
         </div>
@@ -57,13 +57,11 @@
                 </div>
 
                 <div>
-                    <label for="userRole"
-                        class="block font-semibold mb-2">
+                    <label for="userRole" class="block font-semibold mb-2">
                         Account type
                     </label>
 
-                    <select id="userRole"
-                        class="border p-3 rounded-lg w-full">
+                    <select id="userRole" class="border p-3 rounded-lg w-full">
 
                         <option value="Recipient">Recipient Organisation</option>
                         <option value="Donor">Food Donor</option>
@@ -81,20 +79,17 @@
 
             <div class="bg-white p-6 rounded-xl shadow">
                 <p class="text-gray-500">Available Donations</p>
-                <h3 id="availableCount"
-                    class="text-3xl font-bold text-green-700">0</h3>
+                <h3 id="availableCount" class="text-3xl font-bold text-green-700">0</h3>
             </div>
 
             <div class="bg-white p-6 rounded-xl shadow">
                 <p class="text-gray-500">My Collections</p>
-                <h3 id="myCollections"
-                    class="text-3xl font-bold">0</h3>
+                <h3 id="myCollections" class="text-3xl font-bold">0</h3>
             </div>
 
             <div class="bg-white p-6 rounded-xl shadow">
                 <p class="text-gray-500">Completed</p>
-                <h3 id="completedCount"
-                    class="text-3xl font-bold">0</h3>
+                <h3 id="completedCount" class="text-3xl font-bold">0</h3>
             </div>
 
         </section>
@@ -111,15 +106,11 @@
             </p>
 
             <div class="mb-6">
-                <input type="search"
-                    id="searchFood"
-                    placeholder="Search food or donor..."
-                    aria-label="Search available food"
-                    class="border p-3 rounded-lg w-full bg-white">
+                <input type="search" id="searchFood" placeholder="Search food or donor..."
+                    aria-label="Search available food" class="border p-3 rounded-lg w-full bg-white">
             </div>
 
-            <div id="donationList"
-                class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+            <div id="donationList" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
             </div>
 
         </section>
@@ -142,66 +133,45 @@
                     <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
 
                         <div>
-                            <label for="foodName"
-                                class="block mb-2 font-semibold">
+                            <label for="foodName" class="block mb-2 font-semibold">
                                 Food name
                             </label>
 
-                            <input id="foodName"
-                                type="text"
-                                required
-                                placeholder="e.g. Fresh bread"
+                            <input id="foodName" type="text" required placeholder="e.g. Fresh bread"
                                 class="border p-3 rounded-lg w-full">
                         </div>
 
                         <div>
-                            <label for="foodQuantity"
-                                class="block mb-2 font-semibold">
+                            <label for="foodQuantity" class="block mb-2 font-semibold">
                                 Quantity (kg)
                             </label>
 
-                            <input id="foodQuantity"
-                                type="number"
-                                min="0.1"
-                                step="0.1"
-                                required
-                                placeholder="e.g. 15"
+                            <input id="foodQuantity" type="number" min="0.1" step="0.1" required placeholder="e.g. 15"
                                 class="border p-3 rounded-lg w-full">
                         </div>
 
                         <div>
-                            <label for="collectionDate"
-                                class="block mb-2 font-semibold">
+                            <label for="collectionDate" class="block mb-2 font-semibold">
                                 Collection date
                             </label>
 
-                            <input id="collectionDate"
-                                type="date"
-                                required
-                                class="border p-3 rounded-lg w-full">
+                            <input id="collectionDate" type="date" required class="border p-3 rounded-lg w-full">
                         </div>
 
                         <div>
-                            <label for="collectionTime"
-                                class="block mb-2 font-semibold">
+                            <label for="collectionTime" class="block mb-2 font-semibold">
                                 Collection time
                             </label>
 
-                            <input id="collectionTime"
-                                type="time"
-                                required
-                                class="border p-3 rounded-lg w-full">
+                            <input id="collectionTime" type="time" required class="border p-3 rounded-lg w-full">
                         </div>
 
                         <div class="md:col-span-2">
-                            <label for="foodSafety"
-                                class="block mb-2 font-semibold">
+                            <label for="foodSafety" class="block mb-2 font-semibold">
                                 Food safety information
                             </label>
 
-                            <textarea id="foodSafety"
-                                required
-                                rows="3"
+                            <textarea id="foodSafety" required rows="3"
                                 placeholder="Enter allergens, storage conditions and use-by information..."
                                 class="border p-3 rounded-lg w-full">
                             </textarea>
@@ -209,14 +179,11 @@
 
                     </div>
 
-                    <button type="submit"
-                        class="bg-green-700 text-white px-6 py-3 rounded-lg mt-4">
+                    <button type="submit" class="bg-green-700 text-white px-6 py-3 rounded-lg mt-4">
                         Publish Donation
                     </button>
 
-                    <p id="donationMessage"
-                        role="status"
-                        class="mt-3 text-green-700">
+                    <p id="donationMessage" role="status" class="mt-3 text-green-700">
                     </p>
 
                 </form>
@@ -227,8 +194,7 @@
                 My Donations
             </h4>
 
-            <div id="myDonations"
-                class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div id="myDonations" class="grid grid-cols-1 md:grid-cols-2 gap-4">
             </div>
 
         </section>
@@ -244,8 +210,7 @@
                 Help transport surplus food to organisations that need it.
             </p>
 
-            <div id="volunteerList"
-                class="grid grid-cols-1 md:grid-cols-2 gap-5">
+            <div id="volunteerList" class="grid grid-cols-1 md:grid-cols-2 gap-5">
             </div>
 
         </section>
@@ -272,7 +237,8 @@
 
     </main>
 
-    <script src="../js/customer.js"></script>
+    <script src="/js/customer.js"></script>
 
 </body>
+
 </html>
